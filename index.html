@@ -36,6 +36,7 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
 .pending-actions{display:flex;gap:7px;flex-wrap:wrap}.approve{background:#1b493d;color:#a8f0d2;border:1px solid #347b64;padding:8px 10px;border-radius:9px}.reject{background:#49272e;color:#ffc2c5;border:1px solid #81424b;padding:8px 10px;border-radius:9px}
 .hidden{display:none!important}.status{font-size:12px;color:var(--muted)}.footer{margin-top:26px;color:#71809a;font-size:11px;text-align:center}
 .modal{position:fixed;inset:0;background:#050914eF;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}.modal.open{display:flex}.modal img{max-width:min(95vw,1100px);max-height:88vh;object-fit:contain;border-radius:12px}.modal button{position:absolute;right:20px;top:20px;background:#263650;color:white;border:1px solid #65738b;border-radius:50%;width:42px;height:42px;font-size:22px}
+.edit-modal{position:fixed;inset:0;background:#050914dd;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}.edit-modal.open{display:flex}.edit-box{width:min(100%,420px);background:#151e30;border:1px solid #52617a;border-radius:18px;padding:22px;box-shadow:0 20px 70px #0009}.edit-box h3{margin:0 0 8px}.edit-box .field{margin-top:16px}.edit-box .actions{justify-content:flex-end}.edit-box .close-edit{background:#263650;color:#eaf0ff;border:1px solid #52617a;padding:11px 15px;border-radius:10px}
 @media(max-width:650px){.wrap{padding:16px 12px 40px}header{align-items:flex-start;flex-direction:column}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:22px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.hero{padding:22px}.pending-item{grid-template-columns:68px 1fr}.pending-item img{width:68px;height:64px}.pending-actions{grid-column:1/-1}.nav{width:100%}.nav button{flex:1}}
 </style>
 </head>
@@ -95,7 +96,7 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
 </section>
 
 <section id="view-admin" class="hidden">
-  <div class="section-title"><h3>운영자 검수</h3><span class="small muted">승인 / 반려 / 점수 수정</span></div>
+  <div class="section-title"><h3>운영자 검수</h3><span class="small muted">승인 / 반려 / 직권 수정</span></div>
   <div id="adminLogin" class="card">
     <p class="muted">운영자 계정으로 로그인해야 제출 내역을 확인하고 승인할 수 있습니다.</p>
     <form id="loginForm" class="form-grid">
@@ -111,14 +112,24 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
       <div id="pendingList"><div class="empty">검수할 제출 내역이 없습니다.</div></div>
     </div>
     <div class="card">
-      <div class="section-title" style="margin-top:0"><h3>전체 제출 이력</h3></div>
-      <div class="table-wrap"><table><thead><tr><th>종류</th><th>제출자</th><th>기수</th><th>참가자 닉네임</th><th>점수</th><th>상태</th><th>이미지</th><th>관리</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+      <div class="section-title" style="margin-top:0"><h3>전체 제출 이력</h3><span class="small muted">종류와 점수를 표에서 바로 수정할 수 있습니다.</span></div>
+      <div class="table-wrap"><table><thead><tr><th>종류 수정</th><th>제출자</th><th>기수</th><th>참가자 닉네임</th><th>점수 수정</th><th>상태</th><th>이미지</th><th>관리</th></tr></thead><tbody id="historyRows"></tbody></table></div>
     </div>
   </div>
 </section>
 <div class="footer">GUILD EVENT SYSTEM · 길드 이벤트 전용</div>
 </div>
 <div id="imageModal" class="modal"><button id="closeModal" aria-label="닫기">×</button><img id="modalImage" alt="원본 스크린샷"></div>
+<div id="editModal" class="edit-modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="edit-box">
+    <h3 id="editTitle">제출 정보 수정</h3>
+    <p class="small muted">잘못 제출된 종류나 점수를 운영자가 바로잡을 수 있습니다.</p>
+    <div class="field"><label for="editType">인증 종류</label><select id="editType"><option value="rune">룬</option><option value="arti">아티</option></select></div>
+    <div class="field"><label for="editScore">점수</label><input id="editScore" type="number" min="0" step="1"></div>
+    <div class="small muted" id="editHint" style="margin-top:8px">룬은 0~100점입니다.</div>
+    <div class="actions"><button type="button" class="close-edit" id="cancelEdit">취소</button><button type="button" class="primary" id="saveEdit">수정 저장</button></div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -211,24 +222,54 @@ async function refreshAdmin(){
  const pending=allSubmissions.filter(x=>x.status==="pending");$("pendingCount").textContent=pending.length+"건";const box=$("pendingList");box.innerHTML="";
  if(!pending.length)box.innerHTML='<div class="empty">검수할 제출 내역이 없습니다.</div>';
  pending.forEach(s=>{const p=participants.find(x=>x.id===s.participant_id),url=imageUrl(s.image_path),item=document.createElement("div");item.className="pending-item";item.innerHTML='<img alt="제출 이미지"><div><strong class="pname"></strong><div class="small muted pmeta"></div><div class="small" style="margin-top:5px">제출 점수: <b class="pscore"></b></div></div><div class="pending-actions"><button class="approve">승인</button><button class="reject">반려</button></div>';item.querySelector("img").src=url;item.querySelector("img").onclick=()=>openImage(url);item.querySelector(".pname").textContent=p?.nickname||"알 수 없음";item.querySelector(".pmeta").textContent=`${(s.event_type||"rune")==="rune"?"룬":"아티"} · ${p?.generation||"-"} · 제출 닉네임 ${s.current_nickname}`;item.querySelector(".pscore").textContent=s.score+"점";item.querySelector(".approve").onclick=()=>moderate(s.id,"approved");item.querySelector(".reject").onclick=()=>moderate(s.id,"rejected");box.appendChild(item)});
- const hist=$("historyRows");hist.innerHTML="";allSubmissions.forEach(s=>{const p=participants.find(x=>x.id===s.participant_id),tr=document.createElement("tr"),url=imageUrl(s.image_path);tr.innerHTML='<td></td><td></td><td></td><td></td><td></td><td></td><td><img class="thumb" alt="인증 이미지"></td><td><div class="pending-actions"><button class="secondary edit-submission">수정</button><button class="reject delete-submission">삭제</button></div></td>';tr.children[0].textContent=(s.event_type||"rune")==="rune"?"룬":"아티";tr.children[1].textContent=p?.nickname||"알 수 없음";tr.children[2].textContent=p?.generation||"-";tr.children[3].textContent=s.current_nickname;tr.children[4].textContent=s.score+"점";tr.children[5].textContent=s.status==="approved"?"승인":s.status==="rejected"?"반려":"대기";tr.querySelector("img").src=url;tr.querySelector("img").onclick=()=>openImage(url);tr.querySelector(".edit-submission").onclick=()=>editSubmission(s);tr.querySelector(".delete-submission").onclick=()=>deleteSubmission(s.id,s.image_path);hist.appendChild(tr)});
+ const hist=$("historyRows");hist.innerHTML="";allSubmissions.forEach(s=>{const p=participants.find(x=>x.id===s.participant_id),tr=document.createElement("tr"),url=imageUrl(s.image_path);tr.innerHTML='<td><select class="history-type" aria-label="인증 종류"><option value="rune">룬</option><option value="arti">아티</option></select></td><td></td><td></td><td></td><td><input class="history-score" type="number" min="0" step="1" aria-label="점수" style="width:92px;padding:9px"></td><td></td><td><img class="thumb" alt="인증 이미지"></td><td><div class="pending-actions"><button class="primary save-history" style="padding:8px 10px">저장</button><button class="reject delete-submission">삭제</button></div></td>';const typeInput=tr.querySelector(".history-type"),scoreInput=tr.querySelector(".history-score"),saveBtn=tr.querySelector(".save-history");typeInput.value=s.event_type||"rune";scoreInput.value=s.score;typeInput.addEventListener("change",()=>{if(typeInput.value==="rune"){scoreInput.max="100"}else{scoreInput.removeAttribute("max")}});if(typeInput.value==="rune")scoreInput.max="100";tr.children[1].textContent=p?.nickname||"알 수 없음";tr.children[2].textContent=p?.generation||"-";tr.children[3].textContent=s.current_nickname;tr.children[5].textContent=s.status==="approved"?"승인":s.status==="rejected"?"반려":"대기";tr.querySelector("img").src=url;tr.querySelector("img").onclick=()=>openImage(url);saveBtn.onclick=()=>saveHistoryEdit(s.id,typeInput.value,scoreInput.value,saveBtn);tr.querySelector(".delete-submission").onclick=()=>deleteSubmission(s.id,s.image_path);hist.appendChild(tr)});
 }
 async function moderate(id,status){const r=await db.from("submissions").update({status}).eq("id",id);if(r.error){alert("처리 실패: "+r.error.message);return}await refreshAdmin();await refreshPublic()}
+async function saveHistoryEdit(id,eventType,rawScore,button){
+ const score=Number(String(rawScore).trim());
+ if(String(rawScore).trim()===""||!Number.isInteger(score)||score<0||(eventType==="rune"&&score>100)){
+  alert(eventType==="rune"?"룬 점수는 0~100 사이의 정수로 입력해주세요.":"아티 점수는 0 이상의 정수로 입력해주세요.");return;
+ }
+ button.disabled=true;button.textContent="저장 중…";
+ const r=await db.from("submissions").update({event_type:eventType,score}).eq("id",id);
+ if(r.error){alert("수정 실패: "+r.error.message);button.disabled=false;button.textContent="저장";return;}
+ await refreshAdmin();await refreshPublic();
+ alert("종류와 점수가 수정됐습니다.");
+}
+let editingSubmission=null;
+function updateEditHint(){
+ const type=$("editType").value;
+ $("editScore").max=type==="rune"?"100":"";
+ $("editHint").textContent=type==="rune"?"룬 점수는 0~100점으로 입력하세요.":"아티 점수는 0점 이상 제한 없이 입력할 수 있습니다.";
+}
+function closeEditModal(){ $("editModal").classList.remove("open"); editingSubmission=null; }
 async function editSubmission(s){
- const currentType=s.event_type||"rune";
- const typeInput=prompt("인증 종류를 입력하세요.\nrune = 룬 / arti = 아티",currentType);
- if(typeInput===null)return;
- const eventType=typeInput.trim().toLowerCase();
- if(!["rune","arti"].includes(eventType)){alert("종류는 rune 또는 arti만 입력할 수 있습니다.");return;}
- const scoreInput=prompt("점수를 입력하세요.",String(s.score));
- if(scoreInput===null)return;
- const score=Number(scoreInput.trim());
- if(!Number.isInteger(score)||score<0||(eventType==="rune"&&score>100)){alert(eventType==="rune"?"룬 점수는 0~100 사이의 정수여야 합니다.":"아티 점수는 0 이상의 정수여야 합니다.");return;}
- if(!confirm(`제출 기록을 수정할까요?\n종류: ${currentType==="rune"?"룬":"아티"} → ${eventType==="rune"?"룬":"아티"}\n점수: ${s.score}점 → ${score}점\n\n수정하면 해당 종류의 리더보드 집계에도 반영됩니다.`))return;
+ editingSubmission=s;
+ $("editType").value=s.event_type||"rune";
+ $("editScore").value=String(s.score);
+ updateEditHint();
+ $("editModal").classList.add("open");
+ $("editScore").focus();
+}
+$("editType").addEventListener("change",updateEditHint);
+$("cancelEdit").addEventListener("click",closeEditModal);
+$("editModal").addEventListener("click",e=>{if(e.target===$("editModal"))closeEditModal()});
+$("saveEdit").addEventListener("click",async()=>{
+ if(!editingSubmission)return;
+ const eventType=$("editType").value;
+ const raw=$("editScore").value.trim();
+ const score=Number(raw);
+ if(raw===""||!Number.isInteger(score)||score<0||(eventType==="rune"&&score>100)){
+  alert(eventType==="rune"?"룬 점수는 0~100 사이의 정수로 입력해주세요.":"아티 점수는 0 이상의 정수로 입력해주세요.");return;
+ }
+ const s=editingSubmission;
  const r=await db.from("submissions").update({event_type:eventType,score}).eq("id",s.id);
  if(r.error){alert("수정 실패: "+r.error.message);return;}
+ closeEditModal();
  await refreshAdmin();await refreshPublic();
-}
+ alert("제출 정보가 수정됐습니다.");
+});
+
 async function deleteSubmission(id,imagePath){
  if(!confirm("이 제출 기록을 완전히 삭제할까요? 삭제하면 복구할 수 없습니다."))return;
  const r=await db.from("submissions").delete().eq("id",id).select("id");
