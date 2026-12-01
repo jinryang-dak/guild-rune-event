@@ -19,7 +19,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;ma
 .hero:after{content:"ᚱ";position:absolute;right:28px;top:-28px;font-size:180px;color:#e7b85c12;font-weight:900}
 .hero h2{font-size:clamp(25px,5vw,40px);margin:7px 0}.hero p{color:var(--muted);margin:0;max-width:600px;line-height:1.6}
 .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.pill{font-size:12px;padding:6px 10px;border-radius:999px;background:#263650;color:#c8d4ed;border:1px solid #3a4a68}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.stat,.card{background:#141e30;border:1px solid var(--line);border-radius:16px;padding:17px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:27px;margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}.rules-list{margin:0;padding-left:22px;color:var(--text);line-height:1.9}.rules-list li{padding-left:4px}.stat,.card{background:#141e30;border:1px solid var(--line);border-radius:16px;padding:17px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:27px;margin-top:4px}
 .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 12px}.section-title h3{margin:0;font-size:18px}.muted{color:var(--muted)}.small{font-size:12px}
 .card{margin-bottom:14px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:13px;color:#c7d2e6;font-weight:650}
 input,select{width:100%;border:1px solid #3a4964;background:#0f192a;color:var(--text);padding:12px 13px;border-radius:11px;outline:none}input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #829cf522}
@@ -54,12 +54,19 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
   <div class="eyebrow">SEASON EVENT · RUNE · ARTEFACT</div>
   <h2>룬 · 아티 파밍 챌린지</h2>
   <p>최고의 룬과 아티팩트를 획득하고 길드 랭킹에 이름을 올려보세요.<br>스크린샷과 점수를 제출하면 운영자 검수 후 해당 리더보드에 반영됩니다.</p>
-  <div class="pills"><span class="pill">64 REGISTERED MEMBERS</span><span class="pill">RUNE 0–100 · ARTEFACT NO LIMIT</span><span class="pill">BEST RECORD ONLY</span></div>
+  <div class="pills"><span class="pill">RUNE 0–100 · ARTEFACT NO LIMIT</span><span class="pill">BEST RECORD ONLY</span></div>
+</section>
+<section class="card rules-card" aria-label="인증 규칙" style="margin-top:18px">
+  <div class="section-title" style="margin-top:0"><h3>인증 규칙</h3></div>
+  <ol class="rules-list">
+    <li>연속전투 화면을 캡처해서 업로드해주세요.</li>
+    <li>스펙 화면 전체가 보이도록 캡처해주세요. (편집 금지)</li>
+    <li>룬/아티 종류와 점수를 명확하게 기입해서 제출해주세요.</li>
+  </ol>
 </section>
 <div class="stats">
-  <div class="stat"><span>등록 참가자</span><strong id="memberCount">64</strong></div>
-  <div class="stat"><span>룬 승인 기록</span><strong id="recordCount">0</strong></div>
-  <div class="stat"><span>룬 최고 점수</span><strong id="topScore">—</strong></div>
+  <div class="stat"><span id="participantStatLabel">룬 참여자</span><strong id="participantCount">0</strong></div>
+  <div class="stat"><span id="bestStatLabel">룬 최고 점수</span><strong id="bestScore">—</strong></div>
 </div>
 
 <section id="view-leaderboard-rune">
@@ -128,16 +135,15 @@ const participants = [
   ...["[슈]_puppies","조커","[슈]백구","간지배바지","[슈]라임","얼루기","어도비º"].map((nickname,i)=>({id:`G3-${String(i+1).padStart(2,"0")}`,generation:"3기",nickname,order:i+1}))
 ];
 const $=id=>document.getElementById(id);
-let session=null, adminUser=null, allSubmissions=[];
+let session=null, adminUser=null, allSubmissions=[], allPublicSubmissions=[];
 const participantSelect=$("participant");
 participants.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=`${p.generation} · ${p.nickname}`;participantSelect.appendChild(o)});
-$("memberCount").textContent=participants.length;
 function notify(el,msg,error=false){el.textContent=msg;el.style.color=error?"#f17e83":"#54c59a"}
 function imageUrl(path){if(!db)return "";return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl}
 function openImage(url){$("modalImage").src=url;$("imageModal").classList.add("open")}
 $("closeModal").onclick=()=>$("imageModal").classList.remove("open");
 $("imageModal").onclick=e=>{if(e.target.id==="imageModal")$("imageModal").classList.remove("open")};
-document.querySelectorAll(".nav button").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll("section[id^=\"view-\"]").forEach(v=>v.classList.toggle("hidden",v.id!=="view-"+btn.dataset.view));if(btn.dataset.view==="admin")refreshAdmin();}));
+document.querySelectorAll(".nav button").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll("section[id^=\"view-\"]").forEach(v=>v.classList.toggle("hidden",v.id!=="view-"+btn.dataset.view));if(btn.dataset.view==="admin")refreshAdmin();if(btn.dataset.view.startsWith("leaderboard-"))updateStats(btn.dataset.view.endsWith("arti")?"arti":"rune");}));
 function updateScoreRule(){
  const isRune=$("eventType").value==="rune";
  $("scoreLabel").textContent=isRune?"룬 점수 (0~100)":"아티 점수 (제한 없음)";
@@ -171,18 +177,30 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();if(!db){no
  notify($("loginStatus"),"로그인 중…");const r=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(r.error){notify($("loginStatus"),r.error.message,true);return}session=r.data.session;adminUser=r.data.user;showAdmin(true);await refreshAdmin()});
 $("logoutBtn").onclick=async()=>{if(db)await db.auth.signOut();session=null;adminUser=null;showAdmin(false)};
 function showAdmin(on){$("adminLogin").classList.toggle("hidden",on);$("adminPanel").classList.toggle("hidden",!on);if(on)$("adminIdentity").textContent=adminUser?.email||"운영자 로그인됨"}
+function updateStats(eventType){
+ const submitted=allPublicSubmissions.filter(s=>(s.event_type||"rune")===eventType);
+ const participantCount=new Set(submitted.map(s=>s.participant_id)).size;
+ const approved=submitted.filter(s=>s.status==="approved");
+ const bestScore=approved.length?Math.max(...approved.map(s=>Number(s.score))):null;
+ $("participantStatLabel").textContent=(eventType==="rune"?"룬":"아티")+" 참여자";
+ $("bestStatLabel").textContent=(eventType==="rune"?"룬":"아티")+" 최고 점수";
+ $("participantCount").textContent=participantCount;
+ $("bestScore").textContent=bestScore===null?"—":bestScore+"점";
+}
 async function refreshPublic(){
  if(!db)return;
- const r=await db.from("submissions").select("id,event_type,participant_id,current_nickname,score,image_path,created_at").eq("status","approved").order("score",{ascending:false});
+ const r=await db.from("submissions").select("id,event_type,participant_id,current_nickname,score,image_path,created_at,status").order("score",{ascending:false});
  if(r.error){console.error(r.error);return}
- renderLeaderboard(r.data||[],"rune");renderLeaderboard(r.data||[],"arti");
+ allPublicSubmissions=r.data||[];
+ renderLeaderboard(allPublicSubmissions.filter(s=>s.status==="approved"),"rune");renderLeaderboard(allPublicSubmissions.filter(s=>s.status==="approved"),"arti");
+ const activeView=document.querySelector('.nav button.active')?.dataset.view||"leaderboard-rune";
+ updateStats(activeView.endsWith("arti")?"arti":"rune");
 }
 function renderLeaderboard(rows,eventType){
  rows=rows.filter(s=>(s.event_type||"rune")===eventType);
  const best=new Map();
  rows.forEach(s=>{const old=best.get(s.participant_id);if(!old||s.score>old.score||(s.score===old.score&&s.created_at>old.created_at))best.set(s.participant_id,s)});
  const list=[...best.values()].sort((a,b)=>b.score-a.score||a.created_at.localeCompare(b.created_at));
- if(eventType==="rune"){$("recordCount").textContent=best.size;$("topScore").textContent=list.length?list[0].score+"점":"—";}
  const tbody=$(eventType==="rune"?"leaderRowsRune":"leaderRowsArti");tbody.innerHTML="";
  if(!list.length){tbody.innerHTML=`<tr><td colspan="5" class="empty">아직 승인된 ${eventType==="rune"?"룬":"아티"} 기록이 없습니다.</td></tr>`;return}
  list.forEach((s,i)=>{const p=participants.find(x=>x.id===s.participant_id);const tr=document.createElement("tr");const url=imageUrl(s.image_path);tr.innerHTML=`<td class="rank">${i+1}</td><td>${p?.generation||"-"}</td><td class="name-cell"><strong></strong><small></small></td><td class="score">${s.score}점</td><td><img class="thumb" alt="인증 썸네일"></td>`;tr.querySelector(".name-cell strong").textContent=s.current_nickname;tr.querySelector(".name-cell small").textContent="참가자: "+(p?.nickname||"알 수 없음");const im=tr.querySelector("img");im.src=url;im.onclick=()=>openImage(url);tbody.appendChild(tr)});
