@@ -98,7 +98,7 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
     </div>
     <div class="card">
       <div class="section-title" style="margin-top:0"><h3>전체 제출 이력</h3></div>
-      <div class="table-wrap"><table><thead><tr><th>제출자</th><th>기수</th><th>참가자 닉네임</th><th>점수</th><th>상태</th><th>이미지</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>제출자</th><th>기수</th><th>참가자 닉네임</th><th>점수</th><th>상태</th><th>이미지</th><th>관리</th></tr></thead><tbody id="historyRows"></tbody></table></div>
     </div>
   </div>
 </section>
@@ -175,9 +175,17 @@ async function refreshAdmin(){
  const pending=allSubmissions.filter(x=>x.status==="pending");$("pendingCount").textContent=pending.length+"건";const box=$("pendingList");box.innerHTML="";
  if(!pending.length)box.innerHTML='<div class="empty">검수할 제출 내역이 없습니다.</div>';
  pending.forEach(s=>{const p=participants.find(x=>x.id===s.participant_id),url=imageUrl(s.image_path),item=document.createElement("div");item.className="pending-item";item.innerHTML='<img alt="제출 이미지"><div><strong class="pname"></strong><div class="small muted pmeta"></div><div class="small" style="margin-top:5px">제출 점수: <b class="pscore"></b></div></div><div class="pending-actions"><button class="approve">승인</button><button class="reject">반려</button></div>';item.querySelector("img").src=url;item.querySelector("img").onclick=()=>openImage(url);item.querySelector(".pname").textContent=p?.nickname||"알 수 없음";item.querySelector(".pmeta").textContent=`${p?.generation||"-"} · 제출 닉네임 ${s.current_nickname}`;item.querySelector(".pscore").textContent=s.score+"점";item.querySelector(".approve").onclick=()=>moderate(s.id,"approved");item.querySelector(".reject").onclick=()=>moderate(s.id,"rejected");box.appendChild(item)});
- const hist=$("historyRows");hist.innerHTML="";allSubmissions.forEach(s=>{const p=participants.find(x=>x.id===s.participant_id),tr=document.createElement("tr"),url=imageUrl(s.image_path);tr.innerHTML='<td></td><td></td><td></td><td></td><td></td><td><img class="thumb" alt="인증 이미지"></td>';tr.children[0].textContent=p?.nickname||"알 수 없음";tr.children[1].textContent=p?.generation||"-";tr.children[2].textContent=s.current_nickname;tr.children[3].textContent=s.score+"점";tr.children[4].textContent=s.status==="approved"?"승인":s.status==="rejected"?"반려":"대기";tr.querySelector("img").src=url;tr.querySelector("img").onclick=()=>openImage(url);hist.appendChild(tr)});
+ const hist=$("historyRows");hist.innerHTML="";allSubmissions.forEach(s=>{const p=participants.find(x=>x.id===s.participant_id),tr=document.createElement("tr"),url=imageUrl(s.image_path);tr.innerHTML='<td></td><td></td><td></td><td></td><td></td><td><img class="thumb" alt="인증 이미지"></td><td><button class="reject delete-submission">삭제</button></td>';tr.children[0].textContent=p?.nickname||"알 수 없음";tr.children[1].textContent=p?.generation||"-";tr.children[2].textContent=s.current_nickname;tr.children[3].textContent=s.score+"점";tr.children[4].textContent=s.status==="approved"?"승인":s.status==="rejected"?"반려":"대기";tr.querySelector("img").src=url;tr.querySelector("img").onclick=()=>openImage(url);tr.querySelector(".delete-submission").onclick=()=>deleteSubmission(s.id,s.image_path);hist.appendChild(tr)});
 }
 async function moderate(id,status){const r=await db.from("submissions").update({status}).eq("id",id);if(r.error){alert("처리 실패: "+r.error.message);return}await refreshAdmin();await refreshPublic()}
+async function deleteSubmission(id,imagePath){
+ if(!confirm("이 제출 기록을 완전히 삭제할까요? 삭제하면 복구할 수 없습니다."))return;
+ const r=await db.from("submissions").delete().eq("id",id).select("id");
+ if(r.error){alert("삭제 실패: "+r.error.message+"\nSupabase에서 submissions 삭제 권한 정책을 확인해주세요.");return}
+ const f=await db.storage.from(BUCKET).remove([imagePath]);
+ if(f.error)alert("기록은 삭제됐지만 스크린샷 파일 삭제에 실패했습니다: "+f.error.message);
+ await refreshAdmin();await refreshPublic();
+}
 async function init(){if(!db){console.warn("Supabase 설정 전: 미리보기 모드");return}const s=await db.auth.getSession();session=s.data.session;adminUser=session?.user||null;if(session)showAdmin(true);await refreshPublic();db.channel("public-submission-updates").on("postgres_changes",{event:"*",schema:"public",table:"submissions"},()=>refreshPublic()).subscribe();if(session)await refreshAdmin();db.auth.onAuthStateChange((_e,s)=>{session=s;adminUser=s?.user||null;showAdmin(!!s)})}
 init();
 </script>
