@@ -211,9 +211,24 @@ async function refreshAdmin(){
  const pending=allSubmissions.filter(x=>x.status==="pending");$("pendingCount").textContent=pending.length+"건";const box=$("pendingList");box.innerHTML="";
  if(!pending.length)box.innerHTML='<div class="empty">검수할 제출 내역이 없습니다.</div>';
  pending.forEach(s=>{const p=participants.find(x=>x.id===s.participant_id),url=imageUrl(s.image_path),item=document.createElement("div");item.className="pending-item";item.innerHTML='<img alt="제출 이미지"><div><strong class="pname"></strong><div class="small muted pmeta"></div><div class="small" style="margin-top:5px">제출 점수: <b class="pscore"></b></div></div><div class="pending-actions"><button class="approve">승인</button><button class="reject">반려</button></div>';item.querySelector("img").src=url;item.querySelector("img").onclick=()=>openImage(url);item.querySelector(".pname").textContent=p?.nickname||"알 수 없음";item.querySelector(".pmeta").textContent=`${(s.event_type||"rune")==="rune"?"룬":"아티"} · ${p?.generation||"-"} · 제출 닉네임 ${s.current_nickname}`;item.querySelector(".pscore").textContent=s.score+"점";item.querySelector(".approve").onclick=()=>moderate(s.id,"approved");item.querySelector(".reject").onclick=()=>moderate(s.id,"rejected");box.appendChild(item)});
- const hist=$("historyRows");hist.innerHTML="";allSubmissions.forEach(s=>{const p=participants.find(x=>x.id===s.participant_id),tr=document.createElement("tr"),url=imageUrl(s.image_path);tr.innerHTML='<td></td><td></td><td></td><td></td><td></td><td></td><td><img class="thumb" alt="인증 이미지"></td><td><button class="reject delete-submission">삭제</button></td>';tr.children[0].textContent=(s.event_type||"rune")==="rune"?"룬":"아티";tr.children[1].textContent=p?.nickname||"알 수 없음";tr.children[2].textContent=p?.generation||"-";tr.children[3].textContent=s.current_nickname;tr.children[4].textContent=s.score+"점";tr.children[5].textContent=s.status==="approved"?"승인":s.status==="rejected"?"반려":"대기";tr.querySelector("img").src=url;tr.querySelector("img").onclick=()=>openImage(url);tr.querySelector(".delete-submission").onclick=()=>deleteSubmission(s.id,s.image_path);hist.appendChild(tr)});
+ const hist=$("historyRows");hist.innerHTML="";allSubmissions.forEach(s=>{const p=participants.find(x=>x.id===s.participant_id),tr=document.createElement("tr"),url=imageUrl(s.image_path);tr.innerHTML='<td></td><td></td><td></td><td></td><td></td><td></td><td><img class="thumb" alt="인증 이미지"></td><td><div class="pending-actions"><button class="secondary edit-submission">수정</button><button class="reject delete-submission">삭제</button></div></td>';tr.children[0].textContent=(s.event_type||"rune")==="rune"?"룬":"아티";tr.children[1].textContent=p?.nickname||"알 수 없음";tr.children[2].textContent=p?.generation||"-";tr.children[3].textContent=s.current_nickname;tr.children[4].textContent=s.score+"점";tr.children[5].textContent=s.status==="approved"?"승인":s.status==="rejected"?"반려":"대기";tr.querySelector("img").src=url;tr.querySelector("img").onclick=()=>openImage(url);tr.querySelector(".edit-submission").onclick=()=>editSubmission(s);tr.querySelector(".delete-submission").onclick=()=>deleteSubmission(s.id,s.image_path);hist.appendChild(tr)});
 }
 async function moderate(id,status){const r=await db.from("submissions").update({status}).eq("id",id);if(r.error){alert("처리 실패: "+r.error.message);return}await refreshAdmin();await refreshPublic()}
+async function editSubmission(s){
+ const currentType=s.event_type||"rune";
+ const typeInput=prompt("인증 종류를 입력하세요.\nrune = 룬 / arti = 아티",currentType);
+ if(typeInput===null)return;
+ const eventType=typeInput.trim().toLowerCase();
+ if(!["rune","arti"].includes(eventType)){alert("종류는 rune 또는 arti만 입력할 수 있습니다.");return;}
+ const scoreInput=prompt("점수를 입력하세요.",String(s.score));
+ if(scoreInput===null)return;
+ const score=Number(scoreInput.trim());
+ if(!Number.isInteger(score)||score<0||(eventType==="rune"&&score>100)){alert(eventType==="rune"?"룬 점수는 0~100 사이의 정수여야 합니다.":"아티 점수는 0 이상의 정수여야 합니다.");return;}
+ if(!confirm(`제출 기록을 수정할까요?\n종류: ${currentType==="rune"?"룬":"아티"} → ${eventType==="rune"?"룬":"아티"}\n점수: ${s.score}점 → ${score}점\n\n수정하면 해당 종류의 리더보드 집계에도 반영됩니다.`))return;
+ const r=await db.from("submissions").update({event_type:eventType,score}).eq("id",s.id);
+ if(r.error){alert("수정 실패: "+r.error.message);return;}
+ await refreshAdmin();await refreshPublic();
+}
 async function deleteSubmission(id,imagePath){
  if(!confirm("이 제출 기록을 완전히 삭제할까요? 삭제하면 복구할 수 없습니다."))return;
  const r=await db.from("submissions").delete().eq("id",id).select("id");
