@@ -72,7 +72,6 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
   <form id="submitForm" class="card">
     <div class="form-grid">
       <div class="field"><label for="participant">참가자 선택</label><select id="participant" required><option value="">참가자를 선택하세요</option></select></div>
-      <div class="field"><label for="currentNick">현재 게임 닉네임</label><input id="currentNick" maxlength="40" placeholder="닉네임 변경 시 현재 닉네임 입력" required></div>
       <div class="field"><label for="scoreInput">룬 점수 (0~100)</label><input id="scoreInput" type="number" min="0" max="100" step="1" placeholder="예: 97" required></div>
       <div class="field"><label for="screenshot">룬 스크린샷</label><input id="screenshot" type="file" accept="image/*" required><img id="preview" class="preview" alt="스크린샷 미리보기"></div>
     </div>
@@ -99,7 +98,7 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
     </div>
     <div class="card">
       <div class="section-title" style="margin-top:0"><h3>전체 제출 이력</h3></div>
-      <div class="table-wrap"><table><thead><tr><th>제출자</th><th>기수</th><th>입력 닉네임</th><th>점수</th><th>상태</th><th>이미지</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>제출자</th><th>기수</th><th>참가자 닉네임</th><th>점수</th><th>상태</th><th>이미지</th></tr></thead><tbody id="historyRows"></tbody></table></div>
     </div>
   </div>
 </section>
@@ -135,8 +134,8 @@ document.querySelectorAll(".nav button").forEach(btn=>btn.addEventListener("clic
 $("screenshot").addEventListener("change",()=>{const f=$("screenshot").files[0];const img=$("preview");if(f){img.src=URL.createObjectURL(f);img.style.display="block"}else img.style.display="none"});
 $("submitForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!db){notify($("submitStatus"),"사이트 설정이 아직 완료되지 않았습니다. 관리자에게 문의하세요.",true);return}
- const participant=participants.find(p=>p.id===participantSelect.value), file=$("screenshot").files[0], score=Number($("scoreInput").value), currentNick=$("currentNick").value.trim();
- if(!participant||!file||!currentNick||!Number.isInteger(score)||score<0||score>100)return;
+ const participant=participants.find(p=>p.id===participantSelect.value), file=$("screenshot").files[0], score=Number($("scoreInput").value);
+ if(!participant||!file||!Number.isInteger(score)||score<0||score>100)return;
  if(!file.type.startsWith("image/")){notify($("submitStatus"),"이미지 파일만 업로드할 수 있습니다.",true);return}
  if(file.size>10*1024*1024){notify($("submitStatus"),"이미지는 10MB 이하로 올려주세요.",true);return}
  $("submitBtn").disabled=true;notify($("submitStatus"),"업로드 중입니다…");
@@ -145,7 +144,7 @@ $("submitForm").addEventListener("submit",async e=>{
   const path=`${participant.id}/${crypto.randomUUID()}.${ext}`;
   const up=await db.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});
   if(up.error)throw up.error;
-  const ins=await db.from("submissions").insert({participant_id:participant.id,current_nickname:currentNick,score,image_path:path,status:"pending"});
+  const ins=await db.from("submissions").insert({participant_id:participant.id,current_nickname:participant.nickname,score,image_path:path,status:"pending"});
   if(ins.error)throw ins.error;
   $("submitForm").reset();$("preview").style.display="none";notify($("submitStatus"),"제출 완료! 운영자 검수 후 리더보드에 반영됩니다.");
  }catch(err){notify($("submitStatus"),"제출 실패: "+(err.message||"잠시 후 다시 시도해주세요."),true)}
@@ -168,7 +167,7 @@ function renderLeaderboard(rows){
  $("recordCount").textContent=best.size;$("topScore").textContent=list.length?list[0].score+"점":"—";
  const tbody=$("leaderRows");tbody.innerHTML="";
  if(!list.length){tbody.innerHTML='<tr><td colspan="5" class="empty">아직 승인된 기록이 없습니다.</td></tr>';return}
- list.forEach((s,i)=>{const p=participants.find(x=>x.id===s.participant_id);const tr=document.createElement("tr");const url=imageUrl(s.image_path);tr.innerHTML=`<td class="rank">${i+1}</td><td>${p?.generation||"-"}</td><td class="name-cell"><strong></strong><small></small></td><td class="score">${s.score}점</td><td><img class="thumb" alt="인증 썸네일"></td>`;tr.querySelector(".name-cell strong").textContent=p?.nickname||"알 수 없음";tr.querySelector(".name-cell small").textContent=s.current_nickname;const im=tr.querySelector("img");im.src=url;im.onclick=()=>openImage(url);tbody.appendChild(tr)});
+ list.forEach((s,i)=>{const p=participants.find(x=>x.id===s.participant_id);const tr=document.createElement("tr");const url=imageUrl(s.image_path);tr.innerHTML=`<td class="rank">${i+1}</td><td>${p?.generation||"-"}</td><td class="name-cell"><strong></strong><small></small></td><td class="score">${s.score}점</td><td><img class="thumb" alt="인증 썸네일"></td>`;tr.querySelector(".name-cell strong").textContent=s.current_nickname;tr.querySelector(".name-cell small").textContent="참가자: "+(p?.nickname||"알 수 없음");const im=tr.querySelector("img");im.src=url;im.onclick=()=>openImage(url);tbody.appendChild(tr)});
 }
 async function refreshAdmin(){
  if(!db||!session)return;
@@ -179,7 +178,7 @@ async function refreshAdmin(){
  const hist=$("historyRows");hist.innerHTML="";allSubmissions.forEach(s=>{const p=participants.find(x=>x.id===s.participant_id),tr=document.createElement("tr"),url=imageUrl(s.image_path);tr.innerHTML='<td></td><td></td><td></td><td></td><td></td><td><img class="thumb" alt="인증 이미지"></td>';tr.children[0].textContent=p?.nickname||"알 수 없음";tr.children[1].textContent=p?.generation||"-";tr.children[2].textContent=s.current_nickname;tr.children[3].textContent=s.score+"점";tr.children[4].textContent=s.status==="approved"?"승인":s.status==="rejected"?"반려":"대기";tr.querySelector("img").src=url;tr.querySelector("img").onclick=()=>openImage(url);hist.appendChild(tr)});
 }
 async function moderate(id,status){const r=await db.from("submissions").update({status}).eq("id",id);if(r.error){alert("처리 실패: "+r.error.message);return}await refreshAdmin();await refreshPublic()}
-async function init(){if(!db){console.warn("Supabase 설정 전: 미리보기 모드");return}const s=await db.auth.getSession();session=s.data.session;adminUser=session?.user||null;if(session)showAdmin(true);await refreshPublic();if(session)await refreshAdmin();db.auth.onAuthStateChange((_e,s)=>{session=s;adminUser=s?.user||null;showAdmin(!!s)})}
+async function init(){if(!db){console.warn("Supabase 설정 전: 미리보기 모드");return}const s=await db.auth.getSession();session=s.data.session;adminUser=session?.user||null;if(session)showAdmin(true);await refreshPublic();db.channel("public-submission-updates").on("postgres_changes",{event:"*",schema:"public",table:"submissions"},()=>refreshPublic()).subscribe();if(session)await refreshAdmin();db.auth.onAuthStateChange((_e,s)=>{session=s;adminUser=s?.user||null;showAdmin(!!s)})}
 init();
 </script>
 </body>
