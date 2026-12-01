@@ -67,10 +67,9 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
     </ol>
   </div>
 </section>
-<div class="stats">
-  <div class="stat"><span>등록 참가자</span><strong id="memberCount">64</strong></div>
-  <div class="stat"><span>룬 승인 기록</span><strong id="recordCount">0</strong></div>
-  <div class="stat"><span>룬 최고 점수</span><strong id="topScore">—</strong></div>
+<div class="stats hidden" id="leaderboardStats">
+  <div class="stat"><span>참여자</span><strong id="leaderboardParticipantCount">0</strong></div>
+  <div class="stat"><span>최고 점수</span><strong id="topScore">—</strong></div>
 </div>
 
 <section id="view-leaderboard-rune" class="hidden">
@@ -142,13 +141,12 @@ const $=id=>document.getElementById(id);
 let session=null, adminUser=null, allSubmissions=[];
 const participantSelect=$("participant");
 participants.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=`${p.generation} · ${p.nickname}`;participantSelect.appendChild(o)});
-$("memberCount").textContent=participants.length;
 function notify(el,msg,error=false){el.textContent=msg;el.style.color=error?"#f17e83":"#54c59a"}
 function imageUrl(path){if(!db)return "";return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl}
 function openImage(url){$("modalImage").src=url;$("imageModal").classList.add("open")}
 $("closeModal").onclick=()=>$("imageModal").classList.remove("open");
 $("imageModal").onclick=e=>{if(e.target.id==="imageModal")$("imageModal").classList.remove("open")};
-document.querySelectorAll(".nav button").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll("section[id^=\"view-\"]").forEach(v=>v.classList.toggle("hidden",v.id!=="view-"+btn.dataset.view));if(btn.dataset.view==="admin")refreshAdmin();}));
+document.querySelectorAll(".nav button").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll("section[id^=\"view-\"]").forEach(v=>v.classList.toggle("hidden",v.id!=="view-"+btn.dataset.view));const isLeaderboard=btn.dataset.view.startsWith("leaderboard-");$("leaderboardStats").classList.toggle("hidden",!isLeaderboard);if(btn.dataset.view==="admin")refreshAdmin();if(isLeaderboard){const type=btn.dataset.view.endsWith("arti")?"arti":"rune";const rows=type==="arti"?$("leaderRowsArti"):$("leaderRowsRune");/* stats are refreshed from the approved records below */refreshPublic();}}));
 function updateScoreRule(){
  const isRune=$("eventType").value==="rune";
  $("scoreLabel").textContent=isRune?"룬 점수 (0~100)":"아티 점수 (제한 없음)";
@@ -193,7 +191,8 @@ function renderLeaderboard(rows,eventType){
  const best=new Map();
  rows.forEach(s=>{const old=best.get(s.participant_id);if(!old||s.score>old.score||(s.score===old.score&&s.created_at>old.created_at))best.set(s.participant_id,s)});
  const list=[...best.values()].sort((a,b)=>b.score-a.score||a.created_at.localeCompare(b.created_at));
- if(eventType==="rune"){$("recordCount").textContent=best.size;$("topScore").textContent=list.length?list[0].score+"점":"—";}
+ const activeView=document.querySelector('.nav button.active')?.dataset.view;
+ if(activeView==="leaderboard-"+eventType){$("leaderboardParticipantCount").textContent=best.size;$("topScore").textContent=list.length?list[0].score+"점":"—";}
  const tbody=$(eventType==="rune"?"leaderRowsRune":"leaderRowsArti");tbody.innerHTML="";
  const mobile=$(eventType==="rune"?"mobileRowsRune":"mobileRowsArti");mobile.innerHTML="";
  if(!list.length){tbody.innerHTML=`<tr><td colspan="5" class="empty">아직 승인된 ${eventType==="rune"?"룬":"아티"} 기록이 없습니다.</td></tr>`;mobile.innerHTML=`<div class="empty">아직 승인된 ${eventType==="rune"?"룬":"아티"} 기록이 없습니다.</div>`;return}
