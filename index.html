@@ -158,7 +158,7 @@ $("imageModal").onclick=e=>{if(e.target.id==="imageModal")$("imageModal").classL
 document.querySelectorAll(".nav button").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll("section[id^=\"view-\"]").forEach(v=>v.classList.toggle("hidden",v.id!=="view-"+btn.dataset.view));const isLeaderboard=btn.dataset.view.startsWith("leaderboard-");$("leaderboardStats").classList.toggle("hidden",!isLeaderboard);if(btn.dataset.view==="admin")refreshAdmin();if(isLeaderboard){const type=btn.dataset.view.endsWith("arti")?"arti":"rune";const rows=type==="arti"?$("leaderRowsArti"):$("leaderRowsRune");/* stats are refreshed from the approved records below */refreshPublic();}}));
 function updateScoreRule(){
  const isRune=$("eventType").value==="rune";
- $("scoreLabel").textContent=isRune?"룬 점수 (0~100)":"아티 점수 (제한 없음)";
+ $("scoreLabel").textContent=isRune?"룬 점수":"아티 점수";
  $("scoreInput").min="0";
  if(isRune){$("scoreInput").max="100";$("scoreInput").placeholder="예: 97";}
  else{$("scoreInput").removeAttribute("max");$("scoreInput").placeholder="점수를 입력하세요";}
