@@ -88,7 +88,8 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
   <form id="submitForm" class="card">
     <div class="form-grid">
       <div class="field"><label for="eventType">인증 종류</label><select id="eventType" required><option value="rune">룬</option><option value="arti">아티</option></select></div>
-      <div class="field"><label for="participant">참가자 선택</label><select id="participant" required><option value="">참가자를 선택하세요</option></select></div>
+      <div class="field"><label for="generation">기수</label><select id="generation" required><option value="">기수를 선택하세요</option><option value="1기">1기</option><option value="2기">2기</option><option value="3기">3기</option></select></div>
+      <div class="field"><label for="participant">참가자 선택</label><select id="participant" required disabled><option value="">먼저 기수를 선택하세요</option></select></div>
       <div class="field"><label for="scoreInput" id="scoreLabel">룬 점수 (0~100)</label><input id="scoreInput" type="number" min="0" max="100" step="1" placeholder="예: 97" required></div>
       <div class="field"><label for="screenshot">인증 스크린샷</label><input id="screenshot" type="file" accept="image/*" required><img id="preview" class="preview" alt="스크린샷 미리보기"></div>
     </div>
@@ -140,7 +141,15 @@ const participants = [
 const $=id=>document.getElementById(id);
 let session=null, adminUser=null, allSubmissions=[];
 const participantSelect=$("participant");
-participants.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=`${p.generation} · ${p.nickname}`;participantSelect.appendChild(o)});
+function populateParticipants(generation){
+ participantSelect.innerHTML='<option value="">참가자를 선택하세요</option>';
+ const filtered=participants.filter(p=>p.generation===generation);
+ filtered.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.nickname;participantSelect.appendChild(o)});
+ participantSelect.disabled=filtered.length===0;
+ if(!generation){participantSelect.innerHTML='<option value="">먼저 기수를 선택하세요</option>';participantSelect.disabled=true;}
+}
+$("generation").addEventListener("change",()=>populateParticipants($("generation").value));
+populateParticipants("");
 function notify(el,msg,error=false){el.textContent=msg;el.style.color=error?"#f17e83":"#54c59a"}
 function imageUrl(path){if(!db)return "";return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl}
 function openImage(url){$("modalImage").src=url;$("imageModal").classList.add("open")}
@@ -172,7 +181,7 @@ $("submitForm").addEventListener("submit",async e=>{
   if(up.error)throw up.error;
   const ins=await db.from("submissions").insert({event_type:eventType,participant_id:participant.id,current_nickname:participant.nickname,score,image_path:path,status:"pending"});
   if(ins.error)throw ins.error;
-  $("submitForm").reset();$("preview").style.display="none";notify($("submitStatus"),"제출 완료! 운영자 검수 후 리더보드에 반영됩니다.");
+  $("submitForm").reset();populateParticipants("");$("preview").style.display="none";notify($("submitStatus"),"제출 완료! 운영자 검수 후 리더보드에 반영됩니다.");
  }catch(err){notify($("submitStatus"),"제출 실패: "+(err.message||"잠시 후 다시 시도해주세요."),true)}
  finally{$("submitBtn").disabled=false}
 });
