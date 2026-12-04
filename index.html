@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>슈길드 연말 이벤트</title>
+<title>길드 이벤트</title>
 <meta name="theme-color" content="#111827">
 <style>
 :root{--bg:#0c1220;--panel:#151e30;--panel2:#1c2940;--line:#2b3952;--text:#edf2ff;--muted:#9ba9c2;--gold:#e7b85c;--blue:#829cf5;--green:#54c59a;--red:#f17e83}
@@ -29,7 +29,7 @@ input[type=file]{padding:10px;background:#101a2b}input::file-selector-button{bac
 .notice{border:1px solid #5a4c2c;background:#3a2f1d55;color:#e9d6a9;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.55}
 .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px}
 table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-size:12px;background:#111a2a}tr:last-child td{border-bottom:0}
-.rank{font-weight:850;color:var(--gold);width:52px}.score{font-weight:850;font-size:17px;color:#f3d18a}.thumb{width:58px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #53617a;cursor:zoom-in;background:#26344c}.name-cell strong{display:block}.name-cell small{color:var(--muted)}
+.rank{font-weight:850;color:var(--gold);width:52px}.score{font-weight:850;font-size:17px;color:#f3d18a}.score-blurred{filter:blur(7px);user-select:none;cursor:default}.private-proof{display:inline-block;color:var(--muted);font-size:12px;line-height:1.5;padding:8px 10px;border:1px dashed #53617a;border-radius:8px;text-align:center}.private-proof-mobile{grid-column:1/-1;width:100%;}.thumb{width:58px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #53617a;cursor:zoom-in;background:#26344c}.name-cell strong{display:block}.name-cell small{color:var(--muted)}
 .empty{text-align:center;color:var(--muted);padding:32px}
 .preview{display:none;margin-top:10px;max-width:180px;max-height:140px;border-radius:10px;border:1px solid var(--line);object-fit:cover}
 .pending-item{display:grid;grid-template-columns:86px 1fr auto;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}.pending-item:last-child{border-bottom:0}.pending-item img{width:86px;height:72px;object-fit:cover;border-radius:9px;cursor:zoom-in}
@@ -42,7 +42,7 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
 <body>
 <div class="wrap">
 <header>
-  <div class="brand"><div class="crest">✦</div><div><div class="eyebrow">GUILD EVENT SYSTEM</div><h1>슈길드 연말 이벤트</h1></div></div>
+  <div class="brand"><div class="crest">✦</div><div><div class="eyebrow">GUILD EVENT SYSTEM</div><h1>길드 이벤트</h1></div></div>
   <nav class="nav" aria-label="메뉴">
     <button class="active" data-view="home">홈</button>
     <button data-view="leaderboard-rune">리더보드(룬)</button>
@@ -55,17 +55,15 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
   <section class="hero">
     <div class="eyebrow">SEASON EVENT · RUNE · ARTEFACT</div>
     <h2>룬 · 아티 파밍 챌린지</h2>
-    <p>최고의 룬과 아티팩트를 획득하고 길드 랭킹에 이름을 올려보세요.<br>스크린샷과 점수를 제출하면 운영자 검수 후 해당 리더보드에 반영됩니다.<br>이벤트 기간 : 12/2 ~ 12/6</p>
+    <p>최고의 룬과 아티팩트를 획득하고 길드 랭킹에 이름을 올려보세요.<br>스크린샷과 점수를 제출하면 운영자 검수 후 해당 리더보드에 반영됩니다.</p>
   </section>
   <div class="card">
     <div class="section-title" style="margin-top:0"><h3>인증 규칙</h3></div>
     <ol style="color:var(--muted);line-height:1.9;padding-left:22px;margin-bottom:0">
-      <li><strong>연속전투 화면을 캡처해서 업로드해주세요.</strong></li>
-      <li>획득 화면 전체가 보이도록 캡처해주세요. (편집 금지)</li>
+      <li>연속전투 화면을 캡처해서 업로드해주세요.</li>
+      <li>스펙 화면 전체가 보이도록 캡처해주세요. (편집 금지)</li>
       <li>룬/아티 종류와 점수를 명확하게 기입해서 제출해주세요.</li>
       <li>우측 상단의 인증 제출 탭에서 스크린샷을 업로드해주세요.</li>
-      <li>룬 : 강화되지 않은 상태여야 합니다.</li>
-      <li>고대룬은 제출 금지입니다</li>
     </ol>
   </div>
 </section>
@@ -122,7 +120,7 @@ table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;
     </div>
   </div>
 </section>
-<div class="footer">GUILD EVENT SYSTEM · 슈길드 연말 이벤트</div>
+<div class="footer">GUILD EVENT SYSTEM · 길드 이벤트 전용</div>
 </div>
 <div id="imageModal" class="modal"><button id="closeModal" aria-label="닫기">×</button><img id="modalImage" alt="원본 스크린샷"></div>
 
@@ -160,7 +158,7 @@ $("imageModal").onclick=e=>{if(e.target.id==="imageModal")$("imageModal").classL
 document.querySelectorAll(".nav button").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll("section[id^=\"view-\"]").forEach(v=>v.classList.toggle("hidden",v.id!=="view-"+btn.dataset.view));const isLeaderboard=btn.dataset.view.startsWith("leaderboard-");$("leaderboardStats").classList.toggle("hidden",!isLeaderboard);if(btn.dataset.view==="admin")refreshAdmin();if(isLeaderboard){const type=btn.dataset.view.endsWith("arti")?"arti":"rune";const rows=type==="arti"?$("leaderRowsArti"):$("leaderRowsRune");/* stats are refreshed from the approved records below */refreshPublic();}}));
 function updateScoreRule(){
  const isRune=$("eventType").value==="rune";
- $("scoreLabel").textContent=isRune?"룬 점수":"아티 점수";
+ $("scoreLabel").textContent=isRune?"룬 점수)":"아티 점수";
  $("scoreInput").min="0";
  if(isRune){$("scoreInput").max="100";$("scoreInput").placeholder="예: 97";}
  else{$("scoreInput").removeAttribute("max");$("scoreInput").placeholder="점수를 입력하세요";}
@@ -203,12 +201,12 @@ function renderLeaderboard(rows,eventType){
  rows.forEach(s=>{const old=best.get(s.participant_id);if(!old||s.score>old.score||(s.score===old.score&&s.created_at>old.created_at))best.set(s.participant_id,s)});
  const list=[...best.values()].sort((a,b)=>b.score-a.score||a.created_at.localeCompare(b.created_at));
  const activeView=document.querySelector('.nav button.active')?.dataset.view;
- if(activeView==="leaderboard-"+eventType){$("leaderboardParticipantCount").textContent=best.size;$("topScore").textContent=list.length?list[0].score+"점":"—";}
+ if(activeView==="leaderboard-"+eventType){$("leaderboardParticipantCount").textContent=best.size;$("topScore").textContent=list.length?"비공개":"—";}
  const tbody=$(eventType==="rune"?"leaderRowsRune":"leaderRowsArti");tbody.innerHTML="";
  const mobile=$(eventType==="rune"?"mobileRowsRune":"mobileRowsArti");mobile.innerHTML="";
  if(!list.length){tbody.innerHTML=`<tr><td colspan="5" class="empty">아직 승인된 ${eventType==="rune"?"룬":"아티"} 기록이 없습니다.</td></tr>`;mobile.innerHTML=`<div class="empty">아직 승인된 ${eventType==="rune"?"룬":"아티"} 기록이 없습니다.</div>`;return}
- list.forEach((s,i)=>{const p=participants.find(x=>x.id===s.participant_id);const tr=document.createElement("tr");const url=imageUrl(s.image_path);tr.innerHTML=`<td class="rank">${i+1}</td><td>${p?.generation||"-"}</td><td class="name-cell"><strong></strong><small></small></td><td class="score">${s.score}점</td><td><img class="thumb" alt="인증 썸네일"></td>`;tr.querySelector(".name-cell strong").textContent=s.current_nickname;tr.querySelector(".name-cell small").remove();const im=tr.querySelector("img");im.src=url;im.onclick=()=>openImage(url);tbody.appendChild(tr);
-  const card=document.createElement("article");card.className="mobile-rank-card";card.innerHTML='<div class="mobile-rank-number"></div><div class="mobile-rank-info"><strong></strong><small></small></div><div class="mobile-rank-score"></div><img class="mobile-rank-image" alt="인증 스크린샷 크게 보기">';card.querySelector(".mobile-rank-number").textContent=`#${i+1}`;card.querySelector(".mobile-rank-info strong").textContent=s.current_nickname;card.querySelector(".mobile-rank-info small").textContent=p?.generation||"-";card.querySelector(".mobile-rank-score").textContent=s.score+"점";const mobileImage=card.querySelector("img");mobileImage.src=url;mobileImage.onclick=()=>openImage(url);mobile.appendChild(card);
+ list.forEach((s,i)=>{const p=participants.find(x=>x.id===s.participant_id);const tr=document.createElement("tr");const url=imageUrl(s.image_path);const isPrivate=i<3;tr.innerHTML=`<td class="rank">${i+1}</td><td>${p?.generation||"-"}</td><td class="name-cell"><strong></strong><small></small></td><td class="score ${isPrivate?"score-blurred":""}">${s.score}점</td><td>${isPrivate?'<span class="private-proof">인증 이미지 비공개<br>최종 순위 확정 전까지 비공개</span>':'<img class="thumb" alt="인증 썸네일">'}</td>`;tr.querySelector(".name-cell strong").textContent=s.current_nickname;tr.querySelector(".name-cell small").remove();if(!isPrivate){const im=tr.querySelector("img");im.src=url;im.onclick=()=>openImage(url);}tbody.appendChild(tr);
+  const card=document.createElement("article");card.className="mobile-rank-card";card.innerHTML='<div class="mobile-rank-number"></div><div class="mobile-rank-info"><strong></strong><small></small></div><div class="mobile-rank-score"></div>';card.querySelector(".mobile-rank-number").textContent=`#${i+1}`;card.querySelector(".mobile-rank-info strong").textContent=s.current_nickname;card.querySelector(".mobile-rank-info small").textContent=p?.generation||"-";const mobileScore=card.querySelector(".mobile-rank-score");mobileScore.textContent=s.score+"점";if(isPrivate)mobileScore.classList.add("score-blurred");if(isPrivate){const note=document.createElement("div");note.className="private-proof private-proof-mobile";note.textContent="인증 이미지 비공개 · 최종 순위 확정 전까지 비공개";card.appendChild(note);}else{const mobileImage=document.createElement("img");mobileImage.className="mobile-rank-image";mobileImage.alt="인증 스크린샷 크게 보기";mobileImage.src=url;mobileImage.onclick=()=>openImage(url);card.appendChild(mobileImage);}mobile.appendChild(card);
  });
 }
 async function refreshAdmin(){
